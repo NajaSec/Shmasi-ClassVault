@@ -1,7 +1,7 @@
 ---
 title: "پاسخنامه تشریحی و آموزشی ایستگاه کاری"
 description: "پاسخ دانشگاهی و تشریحی ۲۰ سؤال درس ایستگاه کاری؛ از انواع کلاینت و VDI تا رسانه انتقال، Ethernet، VLAN و مسیریابی."
-course: "workstation"
+course: "computer-networks"
 type: "solution"
 lang: "fa"
 date: 2026-12-23

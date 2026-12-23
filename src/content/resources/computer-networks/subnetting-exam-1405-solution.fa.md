@@ -1,7 +1,7 @@
 ---
 title: "پاسخنامه تشریحی میان‌ترم زیرشبکه‌بندی IPv4 و VLSM (پاییز ۱۴۰۵)"
 description: "حل گام‌به‌گام تمامی سوالات میان‌ترم زیرشبکه‌بندی شامل جدول نهایی VLSM و تحلیل خطای ارتباطی بین دو زیرشبکه مجزا."
-course: "compu"
+course: "computer-networks"
 type: "solution"
 lang: "fa"
 date: 2026-11-26
