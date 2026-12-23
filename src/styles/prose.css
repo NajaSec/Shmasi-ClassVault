@@ -1,0 +1,290 @@
+/* Academic Editorial Reading Typography */
+.cv-prose {
+  max-width: var(--reading-max);
+  color: var(--text-primary);
+  font-size: 1.02rem;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+[dir="rtl"] .cv-prose {
+  font-size: 1.01rem;
+  line-height: 1.95;
+}
+
+.cv-prose > *:first-child {
+  margin-top: 0;
+}
+
+.cv-prose p {
+  margin-block: 1.15em;
+  color: #DCE4EC;
+}
+
+.cv-prose h2 {
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 1.45rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text-primary);
+  scroll-margin-top: calc(var(--nav-height) + 1.5rem);
+}
+
+.cv-prose h3 {
+  margin-top: 1.85rem;
+  margin-bottom: 0.65rem;
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
+  scroll-margin-top: calc(var(--nav-height) + 1.5rem);
+}
+
+.cv-prose h4 {
+  margin-top: 1.4rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  scroll-margin-top: calc(var(--nav-height) + 1.5rem);
+}
+
+.cv-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: rgba(56, 189, 248, 0.4);
+  text-underline-offset: 3px;
+  transition: color var(--ease-ui), text-decoration-color var(--ease-ui);
+}
+
+.cv-prose a:hover {
+  color: #7DD3FC;
+  text-decoration-color: #7DD3FC;
+}
+
+.cv-prose strong {
+  color: #F8FAFC;
+  font-weight: 650;
+}
+
+.cv-prose ul,
+.cv-prose ol {
+  margin-block: 1.1rem;
+  padding-inline-start: 1.5rem;
+}
+
+.cv-prose ul {
+  list-style-type: disc;
+}
+
+.cv-prose ol {
+  list-style-type: decimal;
+}
+
+.cv-prose li {
+  margin-block: 0.45rem;
+  color: #DCE4EC;
+}
+
+.cv-prose li > ul,
+.cv-prose li > ol {
+  margin-block: 0.35rem;
+}
+
+.cv-prose li::marker {
+  color: var(--text-muted);
+}
+
+.cv-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border-default);
+  margin-block: 2.25rem;
+}
+
+/* Editorial Blockquotes */
+.cv-prose blockquote {
+  margin-block: 1.5rem;
+  margin-inline: 0;
+  padding-block: 0.75rem;
+  padding-inline: 1.15rem;
+  border-inline-start: 3px solid var(--accent);
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+}
+
+.cv-prose blockquote p {
+  margin-block: 0.35rem;
+  color: #CBD5E1;
+}
+
+/* Inline Code — always LTR isolated for clean Persian/English mixing */
+.cv-prose :not(pre) > code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+  padding: 0.1rem 0.38rem;
+  font-size: 0.86em;
+  line-height: 1.45;
+  color: #BAE6FD;
+  background-color: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  vertical-align: baseline;
+}
+
+/* Code Blocks — strictly LTR even inside RTL documents */
+.cv-prose .code-block-wrap {
+  position: relative;
+  margin-block: 1.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-code);
+  overflow: hidden;
+  direction: ltr;
+  text-align: left;
+}
+
+.cv-prose .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.75rem;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.cv-prose .code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-family: inherit;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: color var(--ease-ui), border-color var(--ease-ui);
+}
+
+.cv-prose .code-copy-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+.cv-prose pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  font-size: 0.87rem;
+  line-height: 1.6;
+  direction: ltr;
+  text-align: left;
+  background-color: var(--bg-code) !important;
+}
+
+.cv-prose pre:not(.wrapped-pre) {
+  margin-block: 1.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.cv-prose pre code {
+  font-family: var(--font-mono);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Responsive Tables */
+.cv-prose .table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  margin-block: 1.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+}
+
+.cv-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  min-width: 28rem;
+}
+
+.cv-prose th,
+.cv-prose td {
+  padding: 0.65rem 0.9rem;
+  text-align: start;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.cv-prose thead th {
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.82rem;
+  border-bottom: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+.cv-prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cv-prose tbody tr:hover {
+  background-color: rgba(23, 33, 43, 0.55);
+}
+
+/* Images & Figures */
+.cv-prose figure {
+  margin-block: 1.75rem;
+  margin-inline: 0;
+}
+
+.cv-prose img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+}
+
+.cv-prose figcaption {
+  margin-top: 0.55rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* KaTeX Math Rendering — strictly LTR inside RTL prose */
+.cv-prose .katex {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-size: 1.05em;
+}
+
+.cv-prose .katex-display {
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.9rem 1rem;
+  margin-block: 1.4rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}

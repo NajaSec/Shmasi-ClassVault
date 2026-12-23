@@ -1,0 +1,76 @@
+---
+import { formatDate, UI, type Lang, type ResourceStatus, type ResourceType } from '@/lib/i18n';
+import { courseUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  courseSlug: string;
+  courseTitle?: string;
+  courseCode?: string;
+  type: ResourceType;
+  status: ResourceStatus;
+  date: Date;
+  readingTime?: number;
+  hasPdf?: boolean;
+  docLang?: Lang;
+  compact?: boolean;
+}
+
+const {
+  lang,
+  courseSlug,
+  courseTitle,
+  courseCode,
+  type,
+  status,
+  date,
+  readingTime,
+  hasPdf = false,
+  docLang,
+  compact = false,
+} = Astro.props;
+
+const t = UI[lang];
+---
+
+<div class:list={['flex flex-wrap items-center gap-2 text-xs', compact ? 'gap-1.5' : 'gap-2.5']}>
+  <a
+    href={courseUrl(lang, courseSlug)}
+    class="cv-badge hover:border-[var(--accent)] hover:text-[var(--text-primary)] no-underline"
+  >
+    {courseCode && <span class="font-mono text-[var(--accent)]" dir="ltr">{courseCode}</span>}
+    <span>{courseTitle ?? courseSlug}</span>
+  </a>
+
+  <span class:list={['cv-badge', type === 'solution' ? 'cv-badge-lime' : 'cv-badge-accent']}>
+    {t.types[type].singular}
+  </span>
+
+  {docLang && (
+    <span class="cv-badge font-mono uppercase" dir="ltr">
+      {docLang}
+    </span>
+  )}
+
+  {hasPdf && (
+    <span class="cv-badge font-mono text-[var(--text-primary)]" dir="ltr">
+      PDF
+    </span>
+  )}
+
+  {status !== 'published' && (
+    <span class="cv-badge border-[var(--status-warning)]/40 text-[var(--status-warning)]">
+      {t.statuses[status]}
+    </span>
+  )}
+
+  <time datetime={date.toISOString()} class="text-[var(--text-muted)]">
+    {formatDate(date, lang)}
+  </time>
+
+  {readingTime && (
+    <span class="text-[var(--text-muted)]">
+      · {t.doc.readingTime.replace('{min}', String(readingTime))}
+    </span>
+  )}
+</div>

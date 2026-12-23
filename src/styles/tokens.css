@@ -1,0 +1,43 @@
+:root {
+  /* Core Palette — Dark Technical Editorial */
+  --bg-canvas: #0B0F14;
+  --bg-surface: #111821;
+  --bg-surface-2: #17212B;
+  --bg-code: #0D131A;
+
+  --border-subtle: #1D2834;
+  --border-default: #263442;
+  --border-strong: #36495C;
+
+  --text-primary: #E8EDF2;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+
+  --accent: #38BDF8;
+  --accent-dim: rgba(56, 189, 248, 0.12);
+  --accent-border: rgba(56, 189, 248, 0.35);
+
+  --accent-secondary: #A3E635;
+  --accent-secondary-dim: rgba(163, 230, 53, 0.12);
+
+  --status-warning: #F59E0B;
+  --status-danger: #F87171;
+
+  /* Typography */
+  --font-sans-en: 'Inter Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans-fa: 'Vazirmatn Variable', 'Vazirmatn', 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout Metrics */
+  --nav-height: 3.5rem;
+  --container-max: 82rem;
+  --reading-max: 44rem;
+
+  /* Radii — Architectural & Restrained */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  /* Transitions */
+  --ease-ui: 150ms cubic-bezier(0.2, 0, 0, 1);
+}

@@ -1,0 +1,133 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import CourseInfo from '@/components/CourseInfo.astro';
+import ResourceList from '@/components/ResourceList.astro';
+import EmptyState from '@/components/EmptyState.astro';
+import {
+  findCourseTranslation,
+  getAllCourses,
+  getAllResources,
+  groupResourcesByType,
+  sortCourseResources,
+} from '@/lib/content';
+import { getOtherLang, UI, type Lang } from '@/lib/i18n';
+import { coursesUrl, courseUrl, homeUrl, workflowUrl } from '@/lib/paths';
+
+export async function getStaticPaths() {
+  const courses = await getAllCourses();
+  return courses.map((course) => ({
+    params: { lang: course.data.lang, slug: course.data.slug },
+    props: { course },
+  }));
+}
+
+const { course } = Astro.props;
+const lang = course.data.lang as Lang;
+const t = UI[lang];
+
+const { Content } = await render(course);
+
+const [allResources, translatedCourse] = await Promise.all([
+  getAllResources(),
+  findCourseTranslation(course.data.slug, getOtherLang(lang)),
+]);
+
+const courseAllLang = sortCourseResources(allResources.filter((r) => r.data.course === course.data.slug));
+const primaryResources = courseAllLang.filter((r) => r.data.lang === lang);
+const otherLangResources = courseAllLang.filter((r) => r.data.lang !== lang);
+const groupedPrimary = groupResourcesByType(primaryResources);
+
+const alternateUrl = translatedCourse
+  ? courseUrl(translatedCourse.data.lang, translatedCourse.data.slug)
+  : undefined;
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${course.data.code} — ${course.data.title}`}
+  description={course.data.description}
+  alternateUrl={alternateUrl}
+>
+  <div class="cv-container py-10">
+    <Breadcrumbs
+      items={[
+        { label: t.nav.home, href: homeUrl(lang) },
+        { label: t.nav.courses, href: coursesUrl(lang) },
+        { label: course.data.title },
+      ]}
+    />
+
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+      <!-- Primary Course Column -->
+      <div class="min-w-0 space-y-10">
+        <header class="border-b border-[var(--border-default)] pb-6">
+          <div class="font-mono text-xs font-semibold text-[var(--accent)]" dir="ltr">
+            {course.data.code}
+          </div>
+          <h1 class="mt-2 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+            {course.data.title}
+          </h1>
+          <p class="mt-3 text-base text-[var(--text-secondary)] leading-relaxed">
+            {course.data.description}
+          </p>
+        </header>
+
+        <!-- Syllabus / Course Overview Prose -->
+        {course.body && course.body.trim().length > 0 && (
+          <section>
+            <h2 class="text-sm font-semibold text-[var(--text-muted)] tracking-editorial mb-3">
+              {t.courses.overview}
+            </h2>
+            <div class="cv-prose">
+              <Content />
+            </div>
+          </section>
+        )}
+
+        <!-- Categorized Resources in Current Language -->
+        {groupedPrimary.size > 0 ? (
+          <div class="space-y-10">
+            {[...groupedPrimary.entries()].map(([type, items]) => (
+              <section>
+                <div class="mb-3 flex items-center justify-between">
+                  <h2 class="text-base font-bold text-[var(--text-primary)]">
+                    {t.types[type].plural}
+                  </h2>
+                  <span class="font-mono text-xs text-[var(--text-muted)]">{items.length}</span>
+                </div>
+                <ResourceList lang={lang} resources={items} showCourse={false} />
+              </section>
+            ))}
+          </div>
+        ) : courseAllLang.length === 0 ? (
+          <EmptyState
+            title={t.courses.noResources}
+            body={t.courses.noResourcesHint}
+            actionLabel={t.footer.contentGuide}
+            actionHref={workflowUrl(lang)}
+          />
+        ) : null}
+
+        <!-- Additional Resources Available in the Other Language -->
+        {otherLangResources.length > 0 && (
+          <section class="pt-4 border-t border-[var(--border-subtle)]">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-[var(--text-secondary)]">
+                {lang === 'fa' ? 'سایر منابع این درس به زبان انگلیسی' : 'Additional Resources in Persian (FA)'}
+              </h2>
+              <span class="font-mono text-xs text-[var(--text-muted)]">{otherLangResources.length}</span>
+            </div>
+            <ResourceList lang={lang} resources={otherLangResources} showCourse={false} />
+          </section>
+        )}
+      </div>
+
+      <!-- Course Info Sidebar -->
+      <div class="lg:sticky lg:top-20">
+        <CourseInfo lang={lang} course={course} resourceCount={courseAllLang.length} />
+      </div>
+    </div>
+  </div>
+</BaseLayout>

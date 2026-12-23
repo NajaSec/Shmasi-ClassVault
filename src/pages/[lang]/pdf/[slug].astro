@@ -1,0 +1,67 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import PdfViewer from '@/components/PdfViewer.astro';
+import { getAllResources, getCourseBySlug, getResourceSlug } from '@/lib/content';
+import { UI, type Lang } from '@/lib/i18n';
+import { archiveUrl, coursesUrl, courseUrl, homeUrl, resourceUrl } from '@/lib/paths';
+
+export async function getStaticPaths() {
+  const resources = await getAllResources();
+  return resources
+    .filter((r) => Boolean(r.data.pdf))
+    .map((resource) => ({
+      params: {
+        lang: resource.data.lang,
+        slug: getResourceSlug(resource),
+      },
+      props: { resource },
+    }));
+}
+
+const { resource } = Astro.props;
+const lang = resource.data.lang as Lang;
+const t = UI[lang];
+const slug = getResourceSlug(resource);
+const course = await getCourseBySlug(resource.data.course, lang);
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${resource.data.title} — ${t.pdf.titleSuffix}`}
+  description={resource.data.description}
+>
+  <div class="cv-container py-8">
+    <Breadcrumbs
+      items={[
+        { label: t.nav.home, href: homeUrl(lang) },
+        { label: t.nav.courses, href: coursesUrl(lang) },
+        { label: course?.data.title ?? resource.data.course, href: courseUrl(lang, resource.data.course) },
+        { label: resource.data.title, href: resourceUrl(lang, slug) },
+        { label: 'PDF' },
+      ]}
+    />
+
+    <header class="mb-5">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+        <span class="font-mono text-[var(--accent)]" dir="ltr">{course?.data.code ?? resource.data.course}</span>
+        <span>·</span>
+        <span>{t.types[resource.data.type].singular}</span>
+      </div>
+      <h1 class="mt-1.5 text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+        {resource.data.title}
+      </h1>
+    </header>
+
+    <PdfViewer
+      lang={lang}
+      title={resource.data.title}
+      pdfPath={resource.data.pdf}
+      pdfSize={resource.data.pdfSize}
+      pdfPages={resource.data.pdfPages}
+      backDocHref={resourceUrl(lang, slug)}
+      backCourseHref={courseUrl(lang, resource.data.course)}
+      backArchiveHref={archiveUrl(lang)}
+    />
+  </div>
+</BaseLayout>

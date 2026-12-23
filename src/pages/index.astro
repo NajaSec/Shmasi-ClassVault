@@ -1,0 +1,62 @@
+---
+import { withBase } from '@/lib/paths';
+
+const faHome = withBase('/fa/');
+const enHome = withBase('/en/');
+---
+
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="refresh" content={`0;url=${faHome}`} />
+    <title>Shmasi-ClassVault</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0B0F14;
+        color: #E8EDF2;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .box {
+        border: 1px solid #263442;
+        background: #111821;
+        padding: 2rem;
+        border-radius: 6px;
+        text-align: center;
+        max-width: 26rem;
+      }
+      .links {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
+        margin-top: 1.25rem;
+      }
+      a {
+        color: #38BDF8;
+        text-decoration: none;
+        border: 1px solid #263442;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+      }
+      a:hover { border-color: #38BDF8; }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h1 style="margin:0;font-size:1.25rem;">Shmasi-ClassVault</h1>
+      <p style="color:#94A3B8;font-size:0.9rem;margin-top:0.5rem;">
+        در حال انتقال به نسخه فارسی… / Redirecting…
+      </p>
+      <div class="links">
+        <a href={faHome}>نسخه فارسی (FA)</a>
+        <a href={enHome}>English (EN)</a>
+      </div>
+    </div>
+  </body>
+</html>

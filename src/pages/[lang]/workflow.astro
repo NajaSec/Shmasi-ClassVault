@@ -1,0 +1,108 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { LANGS, UI, type Lang } from '@/lib/i18n';
+import { homeUrl } from '@/lib/paths';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const t = UI[lang];
+---
+
+<BaseLayout lang={lang} title={t.workflow.title} description={t.workflow.description}>
+  <div class="cv-container py-10 max-w-4xl">
+    <Breadcrumbs items={[{ label: t.nav.home, href: homeUrl(lang) }, { label: t.nav.workflow }]} />
+
+    <header class="mb-8 border-b border-[var(--border-default)] pb-6">
+      <h1 class="text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+        {t.workflow.title}
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+        {t.workflow.description}
+      </p>
+    </header>
+
+    {lang === 'fa' ? (
+      <div class="cv-prose">
+        <h2>معماری استاتیک و جریان کار واقعی</h2>
+        <p>
+          پلتفرم <strong>Shmasi-ClassVault</strong> به‌صورت کاملاً استاتیک روی <code>GitHub Pages</code> میزبانی می‌شود.
+          بنابراین هیچ پنل مدیریت نمایشی یا دکمه ذخیره جعلی در مرورگر وجود ندارد؛ منبع واحد حقیقت (Single Source of Truth)
+          فایل‌های <code>Markdown</code> و <code>MDX</code> در مخزن Git هستند.
+        </p>
+
+        <h2>افزودن یک جزوه جدید در ۶ گام</h2>
+        <ol>
+          <li>یک فایل جدید داخل پوشه درس ایجاد کنید، مثلاً: <code>src/content/resources/computer-networks/vlan-basics.fa.md</code></li>
+          <li>متادیتای استاندارد (<code>title</code>، <code>description</code>، <code>course</code>، <code>type</code>، <code>lang</code>، <code>date</code>، <code>status</code>) را تکمیل کنید.</li>
+          <li>در صورت نیاز فایل PDF را در <code>public/pdfs/computer-networks/</code> قرار داده و مسیر آن را در فیلد <code>pdf</code> وارد کنید.</li>
+          <li>پیش‌نمایش محلی را با دستور <code>npm run dev</code> بررسی کنید.</li>
+          <li>اعتبارسنجی متادیتا و تایپ‌ها را با <code>npm run check</code> اجرا کنید.</li>
+          <li>تغییرات را با <code>git commit</code> و <code>git push</code> منتشر کنید تا GitHub Actions نسخه جدید و شاخص جستجوی Pagefind را به‌صورت خودکار مستقر کند.</li>
+        </ol>
+
+        <h2>ساختار پوشه‌های محتوا</h2>
+        <pre data-language="text"><code>src/content/
+├── courses/
+│   ├── fa/computer-networks.md
+│   └── en/computer-networks.md
+└── resources/
+    └── computer-networks/
+        ├── osi-model-and-encapsulation.fa.mdx
+        └── osi-model-and-encapsulation.en.mdx
+public/
+└── pdfs/
+    └── computer-networks/
+        └── osi-encapsulation-handout.pdf</code></pre>
+
+        <blockquote>
+          <p>
+            راهنمای کامل همراه با نمونه کدها، فرمول‌های ریاضی KaTeX و پیوند دادن نسخه‌های فارسی و انگلیسی در فایل
+            <code>docs/CONTENT_GUIDE.fa.md</code> در مخزن موجود است.
+          </p>
+        </blockquote>
+      </div>
+    ) : (
+      <div class="cv-prose">
+        <h2>Static Architecture & Honest Publishing Model</h2>
+        <p>
+          <strong>Shmasi-ClassVault</strong> is deployed as a static site on <code>GitHub Pages</code> with zero backend dependencies.
+          Rather than exposing fake browser save buttons, the repository itself is the single source of truth authored in VS Code and published through Git.
+        </p>
+
+        <h2>Adding a New Lecture in 6 Steps</h2>
+        <ol>
+          <li>Create a file inside the course folder, e.g. <code>src/content/resources/computer-networks/vlan-basics.en.md</code>.</li>
+          <li>Fill in the validated frontmatter fields (<code>title</code>, <code>description</code>, <code>course</code>, <code>type</code>, <code>lang</code>, <code>date</code>, <code>status</code>).</li>
+          <li>Optionally place a PDF under <code>public/pdfs/computer-networks/</code> and reference it in the <code>pdf</code> frontmatter field.</li>
+          <li>Preview locally with <code>npm run dev</code>.</li>
+          <li>Run <code>npm run check</code> to validate frontmatter, course slugs, PDF paths, and TypeScript types.</li>
+          <li>Push to <code>main</code>; GitHub Actions builds Astro, indexes full-text search with Pagefind, and deploys to GitHub Pages automatically.</li>
+        </ol>
+
+        <h2>Content Directory Layout</h2>
+        <pre data-language="text"><code>src/content/
+├── courses/
+│   ├── fa/computer-networks.md
+│   └── en/computer-networks.md
+└── resources/
+    └── computer-networks/
+        ├── osi-model-and-encapsulation.fa.mdx
+        └── osi-model-and-encapsulation.en.mdx
+public/
+└── pdfs/
+    └── computer-networks/
+        └── osi-encapsulation-handout.pdf</code></pre>
+
+        <blockquote>
+          <p>
+            Full authoring instructions—including KaTeX math syntax, bilingual <code>translationKey</code> pairing, and troubleshooting validation errors—live in <code>docs/CONTENT_GUIDE.md</code>.
+          </p>
+        </blockquote>
+      </div>
+    )}
+  </div>
+</BaseLayout>

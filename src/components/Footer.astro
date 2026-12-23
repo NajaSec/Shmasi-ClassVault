@@ -1,0 +1,60 @@
+---
+import { getArchiveStats } from '@/lib/content';
+import { formatNumber, UI, type Lang } from '@/lib/i18n';
+import { archiveUrl, coursesUrl, searchUrl, workflowUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = UI[lang];
+const stats = await getArchiveStats();
+---
+
+<footer class="mt-16 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/40">
+  <div class="cv-container py-10">
+    <div class="grid gap-8 md:grid-cols-3">
+      <div>
+        <div class="font-mono text-sm font-semibold text-[var(--text-primary)]" dir="ltr">
+          Shmasi-ClassVault
+        </div>
+        <p class="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+          {t.footer.builtWith}
+        </p>
+        <p class="mt-1 text-xs text-[var(--text-muted)]">
+          {t.footer.staticNote}
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2 text-xs">
+        <a href={coursesUrl(lang)} class="text-[var(--text-secondary)] hover:text-[var(--accent)] no-underline">
+          {t.nav.courses}
+        </a>
+        <a href={archiveUrl(lang)} class="text-[var(--text-secondary)] hover:text-[var(--accent)] no-underline">
+          {t.nav.archive}
+        </a>
+        <a href={searchUrl(lang)} class="text-[var(--text-secondary)] hover:text-[var(--accent)] no-underline">
+          {t.nav.search}
+        </a>
+        <a href={workflowUrl(lang)} class="text-[var(--text-secondary)] hover:text-[var(--accent)] no-underline">
+          {t.footer.contentGuide}
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-2 text-xs text-[var(--text-muted)] md:items-end">
+        <div class="font-mono text-[var(--text-secondary)]">
+          {formatNumber(stats.coursesCount, lang)} {t.home.metrics.courses} · {formatNumber(stats.resourcesCount, lang)} {t.home.metrics.documents} · {formatNumber(stats.pdfCount, lang)} PDF
+        </div>
+        <a
+          href="https://github.com/NajaSec/Shmasi-ClassVault"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[var(--accent)] hover:underline no-underline"
+        >
+          {t.footer.repository} ↗
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,270 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import ReadingProgress from '@/components/ReadingProgress.astro';
+import CourseSidebar from '@/components/CourseSidebar.astro';
+import DocumentHeader from '@/components/DocumentHeader.astro';
+import TableOfContents from '@/components/TableOfContents.astro';
+import type { CourseEntry, ResourceEntry } from '@/lib/content';
+import { getResourceSlug } from '@/lib/content';
+import { UI, type Lang } from '@/lib/i18n';
+import { attachmentAssetUrl, resourceUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  resource: ResourceEntry;
+  course?: CourseEntry;
+  courseResources: ResourceEntry[];
+  headings: MarkdownHeading[];
+  readingTime: number;
+  translation?: ResourceEntry;
+  related: ResourceEntry[];
+  prev?: ResourceEntry;
+  next?: ResourceEntry;
+}
+
+const {
+  lang,
+  resource,
+  course,
+  courseResources,
+  headings,
+  readingTime,
+  translation,
+  related,
+  prev,
+  next,
+} = Astro.props;
+
+const t = UI[lang];
+const currentSlug = getResourceSlug(resource);
+const alternateUrl = translation
+  ? resourceUrl(translation.data.lang, getResourceSlug(translation))
+  : undefined;
+---
+
+<BaseLayout
+  lang={lang}
+  title={resource.data.title}
+  description={resource.data.description}
+  alternateUrl={alternateUrl}
+>
+  <ReadingProgress />
+
+  <div class="cv-container py-8 lg:py-10">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[14.5rem_minmax(0,1fr)_14.5rem] xl:gap-10">
+      <!-- Left / Start Course Navigation Sidebar -->
+      <div class="hidden lg:block">
+        <div class="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pe-2">
+          <CourseSidebar
+            lang={lang}
+            course={course}
+            resources={courseResources}
+            currentSlug={currentSlug}
+          />
+        </div>
+      </div>
+
+      <!-- Main Academic Reading Column -->
+      <article id="document-article" data-pagefind-body class="min-w-0">
+        <!-- Structured Pagefind Metadata & Facet Filters -->
+        <span data-pagefind-meta="title" class="hidden">{resource.data.title}</span>
+        <span data-pagefind-meta="course" class="hidden">{course?.data.title ?? resource.data.course}</span>
+        <span data-pagefind-meta="courseCode" class="hidden">{course?.data.code ?? ''}</span>
+        <span data-pagefind-meta="type" class="hidden">{t.types[resource.data.type].singular}</span>
+        <span data-pagefind-filter="course" class="hidden">{resource.data.course}</span>
+        <span data-pagefind-filter="type" class="hidden">{resource.data.type}</span>
+        <span data-pagefind-filter="lang" class="hidden">{resource.data.lang}</span>
+
+        <DocumentHeader
+          lang={lang}
+          resource={resource}
+          course={course}
+          readingTime={readingTime}
+          translation={translation}
+        />
+
+        <!-- Mobile Collapsible TOC -->
+        <TableOfContents lang={lang} headings={headings} variant="mobile" />
+
+        <!-- Rendered Markdown / MDX Prose -->
+        <div class="cv-prose" id="document-prose">
+          <slot />
+        </div>
+
+        <!-- Supplementary Attachments -->
+        {resource.data.attachments.length > 0 && (
+          <section class="mt-10 border-t border-[var(--border-default)] pt-6" data-pagefind-ignore>
+            <h2 class="text-sm font-semibold text-[var(--text-primary)] mb-3">
+              {t.doc.attachments}
+            </h2>
+            <ul class="divide-y divide-[var(--border-subtle)] border border-[var(--border-default)] rounded-[6px] bg-[var(--bg-surface)]">
+              {resource.data.attachments.map((att) => (
+                <li class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <div class="min-w-0">
+                    <span class="cv-badge font-mono uppercase me-2" dir="ltr">{att.kind}</span>
+                    <span class="text-[var(--text-primary)]">{att.label}</span>
+                    {att.size && (
+                      <span class="ms-2 font-mono text-xs text-[var(--text-muted)]" dir="ltr">{att.size}</span>
+                    )}
+                  </div>
+                  <a
+                    href={attachmentAssetUrl(att.path)}
+                    download
+                    class="cv-btn shrink-0 text-xs"
+                  >
+                    {t.doc.downloadPdf}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <!-- Previous / Next Course Navigation -->
+        {(prev || next) && (
+          <nav
+            aria-label="Document pagination"
+            data-pagefind-ignore
+            class="mt-10 grid grid-cols-1 gap-3 border-t border-[var(--border-default)] pt-6 sm:grid-cols-2"
+          >
+            <div>
+              {prev && (
+                <a
+                  href={resourceUrl(prev.data.lang, getResourceSlug(prev))}
+                  class="group block rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 transition-colors hover:border-[var(--accent)] no-underline"
+                >
+                  <div class="text-xs text-[var(--text-muted)]">{t.doc.previousDoc}</div>
+                  <div class="mt-1 text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)]">
+                    {prev.data.title}
+                  </div>
+                </a>
+              )}
+            </div>
+            <div>
+              {next && (
+                <a
+                  href={resourceUrl(next.data.lang, getResourceSlug(next))}
+                  class="group block rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-end transition-colors hover:border-[var(--accent)] no-underline"
+                >
+                  <div class="text-xs text-[var(--text-muted)]">{t.doc.nextDoc}</div>
+                  <div class="mt-1 text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)]">
+                    {next.data.title}
+                  </div>
+                </a>
+              )}
+            </div>
+          </nav>
+        )}
+
+        <!-- Related Resources -->
+        {related.length > 0 && (
+          <section class="mt-10 border-t border-[var(--border-default)] pt-6" data-pagefind-ignore>
+            <h2 class="text-sm font-semibold text-[var(--text-primary)] mb-3">
+              {t.doc.relatedResources}
+            </h2>
+            <div class="divide-y divide-[var(--border-subtle)] border border-[var(--border-default)] rounded-[6px] bg-[var(--bg-surface)]">
+              {related.map((item) => (
+                <a
+                  href={resourceUrl(item.data.lang, getResourceSlug(item))}
+                  class="flex items-center justify-between gap-4 px-4 py-3 text-sm transition-colors hover:bg-[var(--bg-surface-2)] no-underline"
+                >
+                  <div class="min-w-0">
+                    <div class="font-medium text-[var(--text-primary)]">{item.data.title}</div>
+                    <div class="mt-0.5 text-xs text-[var(--text-muted)] line-clamp-1">{item.data.description}</div>
+                  </div>
+                  <span class="cv-badge shrink-0">{t.types[item.data.type].singular}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- Mobile Course Materials Accordion -->
+        <details class="mt-8 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] lg:hidden" data-pagefind-ignore>
+          <summary class="cursor-pointer px-4 py-3 text-xs font-semibold text-[var(--text-primary)]">
+            {t.doc.courseMaterials}
+          </summary>
+          <div class="border-t border-[var(--border-subtle)] p-4">
+            <CourseSidebar
+              lang={lang}
+              course={course}
+              resources={courseResources}
+              currentSlug={currentSlug}
+            />
+          </div>
+        </details>
+      </article>
+
+      <!-- Right / End Sticky Table of Contents -->
+      <div class="hidden xl:block">
+        <TableOfContents lang={lang} headings={headings} variant="desktop" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Enhance prose blocks: code copy buttons, responsive table wrappers, external link safety -->
+  <script is:inline define:vars={{ copyLabel: t.doc.copyCode, copiedLabel: t.doc.copied }}>
+    (() => {
+      const prose = document.getElementById('document-prose');
+      if (!prose) return;
+
+      // 1. Wrap tables for clean mobile horizontal scroll
+      prose.querySelectorAll('table').forEach((table) => {
+        if (table.parentElement?.classList.contains('table-scroll')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'table-scroll';
+        table.parentNode?.insertBefore(wrap, table);
+        wrap.appendChild(table);
+      });
+
+      // 2. Wrap code blocks with language header and copy button
+      prose.querySelectorAll('pre').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-block-wrap')) return;
+        const langAttr = pre.getAttribute('data-language') || 'code';
+        const wrap = document.createElement('div');
+        wrap.className = 'code-block-wrap';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+
+        const langSpan = document.createElement('span');
+        langSpan.textContent = langAttr;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        btn.textContent = copyLabel;
+
+        btn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.innerText ?? pre.innerText;
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = copiedLabel;
+            setTimeout(() => {
+              btn.textContent = copyLabel;
+            }, 1600);
+          } catch {
+            // Clipboard unavailable
+          }
+        });
+
+        header.appendChild(langSpan);
+        header.appendChild(btn);
+
+        pre.classList.add('wrapped-pre');
+        pre.parentNode?.insertBefore(wrap, pre);
+        wrap.appendChild(header);
+        wrap.appendChild(pre);
+      });
+
+      // 3. External link target safety
+      prose.querySelectorAll('a[href^="http"]').forEach((link) => {
+        if (link.hostname !== window.location.hostname) {
+          link.setAttribute('target', '_blank');
+          link.setAttribute('rel', 'noopener noreferrer');
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

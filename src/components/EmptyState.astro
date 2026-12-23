@@ -1,0 +1,20 @@
+---
+interface Props {
+  title: string;
+  body: string;
+  actionLabel?: string;
+  actionHref?: string;
+}
+
+const { title, body, actionLabel, actionHref } = Astro.props;
+---
+
+<div class="rounded-[6px] border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)]/50 px-6 py-10 text-center">
+  <h3 class="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+  <p class="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)] leading-relaxed">{body}</p>
+  {actionLabel && actionHref && (
+    <div class="mt-5">
+      <a href={actionHref} class="cv-btn">{actionLabel}</a>
+    </div>
+  )}
+</div>

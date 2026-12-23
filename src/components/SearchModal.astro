@@ -1,0 +1,181 @@
+---
+import { UI, type Lang } from '@/lib/i18n';
+import { getBasePath, searchUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = UI[lang];
+const base = getBasePath();
+const fullSearchHref = searchUrl(lang);
+---
+
+<dialog
+  id="cv-search-modal"
+  class="m-auto w-[min(94vw,40rem)] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0 text-[var(--text-primary)] backdrop:bg-black/75"
+  aria-label={t.search.title}
+>
+  <div class="flex items-center gap-2 border-b border-[var(--border-default)] px-4 py-3">
+    <svg class="h-4 w-4 shrink-0 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <input
+      id="cv-modal-search-input"
+      type="search"
+      placeholder={t.search.placeholder}
+      autocomplete="off"
+      class="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+    />
+    <button
+      type="button"
+      id="cv-modal-search-close"
+      class="rounded-[3px] border border-[var(--border-default)] px-2 py-1 font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+    >
+      ESC
+    </button>
+  </div>
+
+  <div id="cv-modal-search-results" class="max-h-[60dvh] overflow-y-auto divide-y divide-[var(--border-subtle)] p-2">
+    <p class="p-4 text-xs text-[var(--text-muted)]">{t.search.shortcutHint}</p>
+  </div>
+
+  <div class="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
+    <span id="cv-modal-engine-label">{t.search.enginePagefind}</span>
+    <a href={fullSearchHref} class="text-[var(--accent)] hover:underline no-underline">
+      {t.search.title} →
+    </a>
+  </div>
+</dialog>
+
+<script is:inline define:vars={{ base, lang, noResultsMsg: t.search.noResultsTitle, engineFallback: t.search.engineFallback, enginePagefind: t.search.enginePagefind }}>
+  (() => {
+    const dialog = document.getElementById('cv-search-modal');
+    const input = document.getElementById('cv-modal-search-input');
+    const resultsEl = document.getElementById('cv-modal-search-results');
+    const closeBtn = document.getElementById('cv-modal-search-close');
+    const engineLabel = document.getElementById('cv-modal-engine-label');
+    if (!dialog || !input || !resultsEl) return;
+
+    let pagefind = null;
+    let fallbackIndex = null;
+    let initAttempted = false;
+
+    const escapeHtml = (str) =>
+      String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    async function initEngine() {
+      if (initAttempted) return;
+      initAttempted = true;
+      try {
+        const pfPath = `${base}/pagefind/pagefind.js`;
+        pagefind = await import(/* @vite-ignore */ pfPath);
+        await pagefind.init();
+        if (engineLabel) engineLabel.textContent = enginePagefind;
+      } catch {
+        try {
+          const res = await fetch(`${base}/search-index.json`);
+          if (res.ok) fallbackIndex = await res.json();
+          if (engineLabel) engineLabel.textContent = engineFallback;
+        } catch {
+          fallbackIndex = [];
+        }
+      }
+    }
+
+    function openModal() {
+      if (!dialog.open) dialog.showModal();
+      initEngine();
+      setTimeout(() => input.focus(), 20);
+    }
+
+    document.querySelectorAll('[data-open-search]').forEach((btn) => {
+      btn.addEventListener('click', openModal);
+    });
+
+    closeBtn?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openModal();
+      } else if (
+        e.key === '/' &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '')
+      ) {
+        e.preventDefault();
+        openModal();
+      }
+    });
+
+    let timer = null;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(runQuery, 120);
+    });
+
+    async function runQuery() {
+      const q = input.value.trim();
+      if (!q) {
+        resultsEl.innerHTML = '';
+        return;
+      }
+      await initEngine();
+
+      if (pagefind) {
+        const search = await pagefind.search(q);
+        const top = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+        if (!top.length) {
+          resultsEl.innerHTML = `<p class="p-4 text-xs text-[var(--text-muted)]">${escapeHtml(noResultsMsg)}</p>`;
+          return;
+        }
+        resultsEl.innerHTML = top
+          .map(
+            (item) => `
+            <a href="${escapeHtml(item.url)}" class="block rounded-[4px] p-3 hover:bg-[var(--bg-surface-2)] no-underline">
+              <div class="text-sm font-medium text-[var(--text-primary)]">${escapeHtml(item.meta?.title || item.url)}</div>
+              <div class="mt-1 text-xs text-[var(--text-secondary)] line-clamp-2">${item.excerpt}</div>
+            </a>`
+          )
+          .join('');
+        return;
+      }
+
+      const ql = q.toLowerCase();
+      const matches = (fallbackIndex || [])
+        .filter((item) =>
+          `${item.title} ${item.description} ${item.courseTitle} ${item.courseCode} ${item.typeLabel} ${item.excerpt}`
+            .toLowerCase()
+            .includes(ql)
+        )
+        .slice(0, 8);
+
+      if (!matches.length) {
+        resultsEl.innerHTML = `<p class="p-4 text-xs text-[var(--text-muted)]">${escapeHtml(noResultsMsg)}</p>`;
+        return;
+      }
+
+      resultsEl.innerHTML = matches
+        .map(
+          (item) => `
+          <a href="${escapeHtml(item.url)}" class="block rounded-[4px] p-3 hover:bg-[var(--bg-surface-2)] no-underline">
+            <div class="flex items-center gap-2 text-[11px] text-[var(--text-muted)] mb-1">
+              <span class="font-mono text-[var(--accent)]">${escapeHtml(item.courseCode)}</span>
+              <span>·</span>
+              <span>${escapeHtml(item.typeLabel)}</span>
+              <span>·</span>
+              <span class="font-mono uppercase">${escapeHtml(item.lang)}</span>
+            </div>
+            <div class="text-sm font-medium text-[var(--text-primary)]">${escapeHtml(item.title)}</div>
+            <div class="mt-1 text-xs text-[var(--text-secondary)] line-clamp-2">${escapeHtml(item.description)}</div>
+          </a>`
+        )
+        .join('');
+    }
+  })();
+</script>

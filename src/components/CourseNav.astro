@@ -1,0 +1,53 @@
+---
+import type { CourseEntry } from '@/lib/content';
+import { formatNumber, UI, type Lang } from '@/lib/i18n';
+import { courseUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  courses: CourseEntry[];
+  counts: Map<string, number>;
+}
+
+const { lang, courses, counts } = Astro.props;
+const t = UI[lang];
+---
+
+<div class="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-default)]">
+  {courses.map((course) => {
+    const count = counts.get(course.data.slug) ?? 0;
+    return (
+      <a
+        href={courseUrl(lang, course.data.slug)}
+        class="group flex flex-col gap-2 py-4 px-2 sm:px-3 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-[var(--bg-surface)]/60 no-underline"
+      >
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="font-mono text-xs font-semibold text-[var(--accent)]" dir="ltr">
+              {course.data.code}
+            </span>
+            {course.data.semester && (
+              <span class="text-xs text-[var(--text-muted)]">· {course.data.semester}</span>
+            )}
+            <span class="cv-badge text-[11px]">{t.courses.levels[course.data.level]}</span>
+          </div>
+          <h3 class="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+            {course.data.title}
+          </h3>
+          <p class="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2">
+            {course.data.description}
+          </p>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-3 text-xs text-[var(--text-muted)]">
+          <span class="font-mono text-[var(--text-secondary)]">
+            {formatNumber(count, lang)} {t.courses.resourcesCount}
+          </span>
+          <span aria-hidden="true" class="text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors">
+            {lang === 'fa' ? '←' : '→'}
+          </span>
+        </div>
+      </a>
+    );
+  })}
+</div>

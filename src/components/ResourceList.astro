@@ -1,0 +1,74 @@
+---
+import type { CourseEntry, ResourceEntry } from '@/lib/content';
+import { calculateReadingTime, getResourceSlug } from '@/lib/content';
+import { formatDate, UI, type Lang } from '@/lib/i18n';
+import { pdfViewerUrl, resourceUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  resources: ResourceEntry[];
+  coursesMap?: Map<string, CourseEntry>;
+  showCourse?: boolean;
+}
+
+const { lang, resources, coursesMap, showCourse = true } = Astro.props;
+const t = UI[lang];
+---
+
+<div class="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-default)]">
+  {resources.map((item) => {
+    const slug = getResourceSlug(item);
+    const course = coursesMap?.get(item.data.course);
+    const readMin = calculateReadingTime(item.body, item.data.lang);
+    return (
+      <article class="group py-4 transition-colors hover:bg-[var(--bg-surface)]/50 px-2 sm:px-3">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] mb-1.5">
+              <span class:list={['cv-badge', item.data.type === 'solution' ? 'cv-badge-lime' : 'cv-badge-accent']}>
+                {t.types[item.data.type].singular}
+              </span>
+              {showCourse && (
+                <span class="font-mono text-[var(--text-secondary)]">
+                  {course ? `${course.data.code} · ${course.data.title}` : item.data.course}
+                </span>
+              )}
+              <span class="font-mono uppercase text-[var(--text-muted)]" dir="ltr">{item.data.lang}</span>
+              {item.data.status !== 'published' && (
+                <span class="text-[var(--status-warning)]">· {t.statuses[item.data.status]}</span>
+              )}
+            </div>
+
+            <h3 class="text-base font-semibold text-[var(--text-primary)] leading-snug">
+              <a
+                href={resourceUrl(item.data.lang, slug)}
+                class="no-underline text-inherit group-hover:text-[var(--accent)] transition-colors"
+              >
+                {item.data.title}
+              </a>
+            </h3>
+
+            <p class="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+              {item.data.description}
+            </p>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-3 text-xs text-[var(--text-muted)] sm:flex-col sm:items-end sm:gap-1.5 pt-1">
+            <time datetime={item.data.date.toISOString()} class="whitespace-nowrap">
+              {formatDate(item.data.date, lang)}
+            </time>
+            <span>{t.doc.readingTime.replace('{min}', String(readMin))}</span>
+            {item.data.pdf && (
+              <a
+                href={pdfViewerUrl(item.data.lang, slug)}
+                class="inline-flex items-center gap-1 rounded-[3px] border border-[var(--border-default)] bg-[var(--bg-surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] no-underline"
+              >
+                PDF
+              </a>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  })}
+</div>

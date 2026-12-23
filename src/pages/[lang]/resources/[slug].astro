@@ -1,0 +1,55 @@
+---
+import { render } from 'astro:content';
+import DocumentLayout from '@/layouts/DocumentLayout.astro';
+import {
+  calculateReadingTime,
+  findTranslation,
+  getAllResources,
+  getCourseBySlug,
+  getCourseResources,
+  getPrevNextResources,
+  getRelatedResources,
+  getResourceSlug,
+} from '@/lib/content';
+import type { Lang } from '@/lib/i18n';
+
+export async function getStaticPaths() {
+  const resources = await getAllResources();
+  return resources.map((resource) => ({
+    params: {
+      lang: resource.data.lang,
+      slug: getResourceSlug(resource),
+    },
+    props: { resource },
+  }));
+}
+
+const { resource } = Astro.props;
+const lang = resource.data.lang as Lang;
+const { Content, headings } = await render(resource);
+
+const [course, courseResources, translation, related, { prev, next }] = await Promise.all([
+  getCourseBySlug(resource.data.course, lang),
+  getCourseResources(resource.data.course, lang),
+  findTranslation(resource),
+  getRelatedResources(resource),
+  getPrevNextResources(resource),
+]);
+
+const readingTime = calculateReadingTime(resource.body, lang);
+---
+
+<DocumentLayout
+  lang={lang}
+  resource={resource}
+  course={course}
+  courseResources={courseResources}
+  headings={headings}
+  readingTime={readingTime}
+  translation={translation}
+  related={related}
+  prev={prev}
+  next={next}
+>
+  <Content />
+</DocumentLayout>

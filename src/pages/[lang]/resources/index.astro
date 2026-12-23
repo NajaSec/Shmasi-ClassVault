@@ -1,0 +1,244 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import {
+  calculateReadingTime,
+  getAllResources,
+  getCoursesByLang,
+  getResourceSlug,
+  TYPE_ORDER,
+  type CourseEntry,
+} from '@/lib/content';
+import { formatDate, LANGS, UI, type Lang } from '@/lib/i18n';
+import { homeUrl, pdfViewerUrl, resourceUrl } from '@/lib/paths';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const t = UI[lang];
+
+const [courses, resources] = await Promise.all([getCoursesByLang(lang), getAllResources()]);
+const coursesMap = new Map<string, CourseEntry>(courses.map((c) => [c.data.slug, c]));
+---
+
+<BaseLayout lang={lang} title={t.archive.title} description={t.archive.description}>
+  <div class="cv-container py-10">
+    <Breadcrumbs items={[{ label: t.nav.home, href: homeUrl(lang) }, { label: t.nav.archive }]} />
+
+    <header class="mb-8 max-w-3xl">
+      <h1 class="text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+        {t.archive.title}
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+        {t.archive.description}
+      </p>
+    </header>
+
+    <!-- Interactive Filter Bar -->
+    <section class="mb-6 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 space-y-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label for="archive-q" class="block text-xs text-[var(--text-muted)] mb-1">
+            {t.archive.filterQuery}
+          </label>
+          <input id="archive-q" type="search" class="cv-input" placeholder={t.search.placeholder} />
+        </div>
+
+        <div>
+          <label for="archive-course" class="block text-xs text-[var(--text-muted)] mb-1">
+            {t.archive.filterCourse}
+          </label>
+          <select id="archive-course" class="cv-select">
+            <option value="">{t.archive.allCourses}</option>
+            {courses.map((c) => (
+              <option value={c.data.slug}>{c.data.code} — {c.data.title}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label for="archive-type" class="block text-xs text-[var(--text-muted)] mb-1">
+            {t.archive.filterType}
+          </label>
+          <select id="archive-type" class="cv-select">
+            <option value="">{t.archive.allTypes}</option>
+            {TYPE_ORDER.map((type) => (
+              <option value={type}>{t.types[type].singular}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label for="archive-lang" class="block text-xs text-[var(--text-muted)] mb-1">
+            {t.archive.filterLang}
+          </label>
+          <select id="archive-lang" class="cv-select">
+            <option value="">{t.archive.allLangs}</option>
+            <option value="fa">{t.archive.onlyFa}</option>
+            <option value="en">{t.archive.onlyEn}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+        <span id="archive-count" class="text-[var(--text-muted)]">
+          {t.archive.showingCount
+            .replace('{count}', String(resources.length))
+            .replace('{total}', String(resources.length))}
+        </span>
+        <button type="button" id="archive-reset" class="text-[var(--accent)] hover:underline cursor-pointer">
+          {t.archive.resetFilters}
+        </button>
+      </div>
+    </section>
+
+    <!-- Resource Rows -->
+    <div id="archive-list" class="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-default)]">
+      {resources.map((item) => {
+        const slug = getResourceSlug(item);
+        const course = coursesMap.get(item.data.course);
+        const readMin = calculateReadingTime(item.body, item.data.lang);
+        const searchBlob = `${item.data.title} ${item.data.description} ${course?.data.title ?? ''} ${course?.data.code ?? ''} ${item.data.tags.join(' ')}`.toLowerCase();
+
+        return (
+          <article
+            data-archive-row
+            data-course={item.data.course}
+            data-type={item.data.type}
+            data-lang={item.data.lang}
+            data-search={searchBlob}
+            class="group py-4 px-2 sm:px-3 transition-colors hover:bg-[var(--bg-surface)]/50"
+          >
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] mb-1.5">
+                  <span class:list={['cv-badge', item.data.type === 'solution' ? 'cv-badge-lime' : 'cv-badge-accent']}>
+                    {t.types[item.data.type].singular}
+                  </span>
+                  <span class="font-mono text-[var(--text-secondary)]">
+                    {course ? `${course.data.code} · ${course.data.title}` : item.data.course}
+                  </span>
+                  <span class="cv-badge font-mono uppercase" dir="ltr">{item.data.lang}</span>
+                  <span class="text-[var(--text-muted)]">{t.statuses[item.data.status]}</span>
+                </div>
+
+                <h2 class="text-base font-semibold text-[var(--text-primary)] leading-snug">
+                  <a
+                    href={resourceUrl(item.data.lang, slug)}
+                    class="no-underline text-inherit group-hover:text-[var(--accent)] transition-colors"
+                  >
+                    {item.data.title}
+                  </a>
+                </h2>
+
+                <p class="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+                  {item.data.description}
+                </p>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-3 text-xs text-[var(--text-muted)] sm:flex-col sm:items-end sm:gap-1.5 pt-1">
+                <time datetime={item.data.date.toISOString()}>{formatDate(item.data.date, lang)}</time>
+                <span>{t.doc.readingTime.replace('{min}', String(readMin))}</span>
+                {item.data.pdf && (
+                  <a
+                    href={pdfViewerUrl(item.data.lang, slug)}
+                    class="cv-badge font-mono text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] no-underline"
+                    dir="ltr"
+                  >
+                    PDF
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <!-- Empty Filter State -->
+    <div id="archive-empty" class="hidden mt-6 rounded-[6px] border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)]/50 p-10 text-center">
+      <h3 class="text-base font-semibold text-[var(--text-primary)]">{t.archive.emptyTitle}</h3>
+      <p class="mt-2 text-sm text-[var(--text-secondary)]">{t.archive.emptyBody}</p>
+      <button type="button" id="archive-empty-reset" class="cv-btn mt-4">
+        {t.archive.resetFilters}
+      </button>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ countTpl: t.archive.showingCount, totalCount: resources.length }}>
+    (() => {
+      const qEl = document.getElementById('archive-q');
+      const courseEl = document.getElementById('archive-course');
+      const typeEl = document.getElementById('archive-type');
+      const langEl = document.getElementById('archive-lang');
+      const countEl = document.getElementById('archive-count');
+      const emptyEl = document.getElementById('archive-empty');
+      const listEl = document.getElementById('archive-list');
+      const resetBtns = [
+        document.getElementById('archive-reset'),
+        document.getElementById('archive-empty-reset'),
+      ].filter(Boolean);
+
+      const rows = Array.from(document.querySelectorAll('[data-archive-row]'));
+
+      function apply() {
+        const q = (qEl?.value || '').trim().toLowerCase();
+        const c = courseEl?.value || '';
+        const tp = typeEl?.value || '';
+        const lg = langEl?.value || '';
+
+        let visible = 0;
+        rows.forEach((row) => {
+          const ok =
+            (!c || row.dataset.course === c) &&
+            (!tp || row.dataset.type === tp) &&
+            (!lg || row.dataset.lang === lg) &&
+            (!q || (row.dataset.search || '').includes(q));
+          row.classList.toggle('hidden', !ok);
+          if (ok) visible++;
+        });
+
+        if (countEl) {
+          countEl.textContent = countTpl
+            .replace('{count}', String(visible))
+            .replace('{total}', String(totalCount));
+        }
+        emptyEl?.classList.toggle('hidden', visible > 0);
+        listEl?.classList.toggle('hidden', visible === 0);
+
+        const params = new URLSearchParams();
+        if (q) params.set('q', q);
+        if (c) params.set('course', c);
+        if (tp) params.set('type', tp);
+        if (lg) params.set('lang', lg);
+        const qs = params.toString();
+        window.history.replaceState({}, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+      }
+
+      const init = new URLSearchParams(window.location.search);
+      if (init.get('q') && qEl) qEl.value = init.get('q');
+      if (init.get('course') && courseEl) courseEl.value = init.get('course');
+      if (init.get('type') && typeEl) typeEl.value = init.get('type');
+      if (init.get('lang') && langEl) langEl.value = init.get('lang');
+
+      [qEl, courseEl, typeEl, langEl].forEach((el) => {
+        el?.addEventListener('input', apply);
+        el?.addEventListener('change', apply);
+      });
+
+      resetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (qEl) qEl.value = '';
+          if (courseEl) courseEl.value = '';
+          if (typeEl) typeEl.value = '';
+          if (langEl) langEl.value = '';
+          apply();
+        });
+      });
+
+      apply();
+    })();
+  </script>
+</BaseLayout>

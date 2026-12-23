@@ -1,0 +1,32 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ErrorState from '@/components/ErrorState.astro';
+import { UI } from '@/lib/i18n';
+import { homeUrl, searchUrl } from '@/lib/paths';
+
+const tFa = UI.fa;
+const tEn = UI.en;
+---
+
+<BaseLayout lang="fa" title={tFa.errors.notFoundTitle} noIndex>
+  <div class="cv-container py-16 space-y-6 max-w-3xl">
+    <ErrorState
+      code="404"
+      title={tFa.errors.notFoundTitle}
+      body={tFa.errors.notFoundBody}
+      primaryLabel={tFa.errors.goHome}
+      primaryHref={homeUrl('fa')}
+      secondaryLabel={tFa.errors.goSearch}
+      secondaryHref={searchUrl('fa')}
+    />
+
+    <div dir="ltr" class="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/40 p-6 text-center">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">{tEn.errors.notFoundTitle}</h2>
+      <p class="mt-1.5 text-sm text-[var(--text-secondary)]">{tEn.errors.notFoundBody}</p>
+      <div class="mt-4 flex justify-center gap-3">
+        <a href={homeUrl('en')} class="cv-btn">{tEn.errors.goHome}</a>
+        <a href={searchUrl('en')} class="cv-btn">{tEn.errors.goSearch}</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

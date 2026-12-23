@@ -1,0 +1,146 @@
+---
+import ErrorState from './ErrorState.astro';
+import { UI, type Lang } from '@/lib/i18n';
+import { pdfAssetUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  pdfPath?: string;
+  pdfSize?: string;
+  pdfPages?: number;
+  backDocHref: string;
+  backCourseHref: string;
+  backArchiveHref: string;
+}
+
+const {
+  lang,
+  title,
+  pdfPath,
+  pdfSize,
+  pdfPages,
+  backDocHref,
+  backCourseHref,
+  backArchiveHref,
+} = Astro.props;
+
+const t = UI[lang];
+const assetHref = pdfPath ? pdfAssetUrl(pdfPath) : '';
+---
+
+{!pdfPath ? (
+  <ErrorState
+    code="404 · PDF"
+    title={t.pdf.missingTitle}
+    body={t.pdf.missingBody}
+    primaryLabel={t.pdf.backToDoc}
+    primaryHref={backDocHref}
+    secondaryLabel={t.pdf.backToArchive}
+    secondaryHref={backArchiveHref}
+  />
+) : (
+  <section class="space-y-4">
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 sm:p-4">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+        <a href={backDocHref} class="cv-btn">{t.pdf.backToDoc}</a>
+        <a href={backCourseHref} class="cv-btn cv-btn-ghost">{t.pdf.backToCourse}</a>
+        {pdfPages && (
+          <span class="cv-badge font-mono" dir="ltr">{pdfPages} {t.pdf.pages}</span>
+        )}
+        {pdfSize && (
+          <span class="cv-badge font-mono" dir="ltr">{pdfSize}</span>
+        )}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="pdf-fullscreen-btn" class="cv-btn hidden sm:inline-flex">
+          {t.pdf.fullscreen}
+        </button>
+        <a href={assetHref} target="_blank" rel="noopener noreferrer" class="cv-btn">
+          {t.pdf.openNewTab}
+        </a>
+        <a href={assetHref} download class="cv-btn cv-btn-primary">
+          {t.pdf.download}
+        </a>
+      </div>
+    </div>
+
+    <!-- Mobile advisory -->
+    <div class="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)] sm:hidden">
+      {t.pdf.mobileHint}
+    </div>
+
+    <!-- Error banner (shown dynamically if HEAD check fails) -->
+    <div id="pdf-missing-alert" class="hidden">
+      <ErrorState
+        code="LOAD ERROR"
+        title={t.pdf.missingTitle}
+        body={t.pdf.missingBody}
+        primaryLabel={t.pdf.backToDoc}
+        primaryHref={backDocHref}
+        secondaryLabel={t.pdf.backToCourse}
+        secondaryHref={backCourseHref}
+      />
+    </div>
+
+    <!-- Embedded Native Viewer -->
+    <div
+      id="pdf-frame-shell"
+      class="overflow-hidden rounded-[6px] border border-[var(--border-default)] bg-[#070A0E]"
+    >
+      <object
+        id="pdf-object"
+        data={`${assetHref}#view=FitH`}
+        type="application/pdf"
+        aria-label={title}
+        class="h-[72dvh] min-h-[460px] w-full sm:h-[80dvh]"
+      >
+        <div class="p-8 text-center">
+          <h3 class="text-base font-semibold text-[var(--text-primary)]">{t.pdf.loadErrorTitle}</h3>
+          <p class="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">{t.pdf.loadErrorBody}</p>
+          <div class="mt-5 flex flex-wrap justify-center gap-3">
+            <a href={assetHref} target="_blank" rel="noopener noreferrer" class="cv-btn">
+              {t.pdf.openNewTab}
+            </a>
+            <a href={assetHref} download class="cv-btn cv-btn-primary">
+              {t.pdf.download}
+            </a>
+          </div>
+        </div>
+      </object>
+    </div>
+  </section>
+)}
+
+<script is:inline define:vars={{ assetHref }}>
+  (() => {
+    const fsBtn = document.getElementById('pdf-fullscreen-btn');
+    const shell = document.getElementById('pdf-frame-shell');
+    const alertBox = document.getElementById('pdf-missing-alert');
+
+    if (fsBtn && shell && shell.requestFullscreen) {
+      fsBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          shell.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+    }
+
+    if (assetHref && alertBox && shell) {
+      fetch(assetHref, { method: 'HEAD' })
+        .then((res) => {
+          if (!res.ok) {
+            alertBox.classList.remove('hidden');
+            shell.classList.add('hidden');
+          }
+        })
+        .catch(() => {
+          // Ignore opaque/offline errors; native object fallback handles display
+        });
+    }
+  })();
+</script>

@@ -1,0 +1,63 @@
+---
+import type { CourseEntry, ResourceEntry } from '@/lib/content';
+import { getResourceSlug, groupResourcesByType } from '@/lib/content';
+import { UI, type Lang } from '@/lib/i18n';
+import { courseUrl, resourceUrl } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  course?: CourseEntry;
+  resources: ResourceEntry[];
+  currentSlug: string;
+}
+
+const { lang, course, resources, currentSlug } = Astro.props;
+const t = UI[lang];
+const grouped = groupResourcesByType(resources);
+---
+
+<aside class="text-sm" aria-label={t.doc.courseMaterials}>
+  {course && (
+    <a
+      href={courseUrl(lang, course.data.slug)}
+      class="mb-4 block border-b border-[var(--border-subtle)] pb-3 no-underline group"
+    >
+      <div class="font-mono text-xs text-[var(--accent)]" dir="ltr">{course.data.code}</div>
+      <div class="mt-0.5 font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+        {course.data.title}
+      </div>
+    </a>
+  )}
+
+  <nav class="space-y-5">
+    {[...grouped.entries()].map(([type, items]) => (
+      <div>
+        <div class="mb-2 text-[11px] font-semibold text-[var(--text-muted)] tracking-editorial">
+          {t.types[type].plural}
+        </div>
+        <ul class="space-y-1 border-s border-[var(--border-subtle)] ps-3">
+          {items.map((item) => {
+            const slug = getResourceSlug(item);
+            const active = slug === currentSlug;
+            return (
+              <li>
+                <a
+                  href={resourceUrl(item.data.lang, slug)}
+                  aria-current={active ? 'page' : undefined}
+                  class:list={[
+                    'block rounded-[3px] py-1 px-2 text-xs leading-relaxed no-underline transition-colors',
+                    active
+                      ? 'bg-[var(--accent-dim)] text-[var(--accent)] font-medium'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]',
+                  ]}
+                >
+                  {item.data.title}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </nav>
+</aside>

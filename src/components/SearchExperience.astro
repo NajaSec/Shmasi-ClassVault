@@ -1,0 +1,265 @@
+---
+import type { CourseEntry } from '@/lib/content';
+import { TYPE_ORDER } from '@/lib/content';
+import { UI, type Lang } from '@/lib/i18n';
+import { getBasePath } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  courses: CourseEntry[];
+}
+
+const { lang, courses } = Astro.props;
+const t = UI[lang];
+const base = getBasePath();
+---
+
+<section class="space-y-6">
+  <!-- Search & Filter Controls -->
+  <div class="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-4">
+    <div class="relative">
+      <label for="search-query-input" class="sr-only">{t.search.title}</label>
+      <input
+        id="search-query-input"
+        type="search"
+        placeholder={t.search.placeholder}
+        autocomplete="off"
+        class="cv-input pe-20 text-base"
+      />
+      <button
+        type="button"
+        id="search-clear-btn"
+        class="hidden absolute inset-y-1.5 end-1.5 rounded-[3px] border border-[var(--border-default)] bg-[var(--bg-surface-2)] px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+      >
+        {t.search.clear}
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div>
+        <label for="search-filter-course" class="block text-xs text-[var(--text-muted)] mb-1">
+          {t.archive.filterCourse}
+        </label>
+        <select id="search-filter-course" class="cv-select">
+          <option value="">{t.archive.allCourses}</option>
+          {courses.map((c) => (
+            <option value={c.data.slug}>{c.data.code} — {c.data.title}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label for="search-filter-type" class="block text-xs text-[var(--text-muted)] mb-1">
+          {t.archive.filterType}
+        </label>
+        <select id="search-filter-type" class="cv-select">
+          <option value="">{t.archive.allTypes}</option>
+          {TYPE_ORDER.map((type) => (
+            <option value={type}>{t.types[type].singular}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label for="search-filter-lang" class="block text-xs text-[var(--text-muted)] mb-1">
+          {t.archive.filterLang}
+        </label>
+        <select id="search-filter-lang" class="cv-select">
+          <option value="">{t.archive.allLangs}</option>
+          <option value="fa">{t.archive.onlyFa}</option>
+          <option value="en">{t.archive.onlyEn}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
+      <span id="search-status-count"></span>
+      <span id="search-engine-badge" class="font-mono text-[11px]">{t.search.enginePagefind}</span>
+    </div>
+  </div>
+
+  <!-- Results Container -->
+  <div id="search-results-list" class="space-y-3" aria-live="polite"></div>
+</section>
+
+<script
+  is:inline
+  define:vars={{
+    base,
+    resultsCountTpl: t.search.resultsCount,
+    noResultsTitle: t.search.noResultsTitle,
+    noResultsBody: t.search.noResultsBody,
+    loadingText: t.search.loading,
+    enginePagefind: t.search.enginePagefind,
+    engineFallback: t.search.engineFallback,
+    openDocLabel: t.search.openDocument,
+  }}
+>
+  (() => {
+    const queryInput = document.getElementById('search-query-input');
+    const clearBtn = document.getElementById('search-clear-btn');
+    const courseSel = document.getElementById('search-filter-course');
+    const typeSel = document.getElementById('search-filter-type');
+    const langSel = document.getElementById('search-filter-lang');
+    const countEl = document.getElementById('search-status-count');
+    const engineEl = document.getElementById('search-engine-badge');
+    const resultsEl = document.getElementById('search-results-list');
+
+    if (!queryInput || !resultsEl) return;
+
+    let pagefind = null;
+    let fallbackIndex = [];
+    let ready = false;
+
+    const escapeHtml = (str) =>
+      String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    async function init() {
+      if (ready) return;
+      ready = true;
+      try {
+        const pfUrl = `${base}/pagefind/pagefind.js`;
+        pagefind = await import(/* @vite-ignore */ pfUrl);
+        await pagefind.init();
+        if (engineEl) engineEl.textContent = enginePagefind;
+      } catch {
+        if (engineEl) engineEl.textContent = engineFallback;
+      }
+
+      // Always load lightweight JSON index too so filter-only browsing (empty query) is instantaneous
+      try {
+        const res = await fetch(`${base}/search-index.json`);
+        if (res.ok) fallbackIndex = await res.json();
+      } catch {
+        fallbackIndex = [];
+      }
+    }
+
+    function syncUrl() {
+      const params = new URLSearchParams();
+      if (queryInput.value.trim()) params.set('q', queryInput.value.trim());
+      if (courseSel.value) params.set('course', courseSel.value);
+      if (typeSel.value) params.set('type', typeSel.value);
+      if (langSel.value) params.set('lang', langSel.value);
+      const qs = params.toString();
+      const target = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState({}, '', target);
+    }
+
+    function renderFallbackItems(items) {
+      countEl.textContent = resultsCountTpl.replace('{count}', String(items.length));
+      if (!items.length) {
+        resultsEl.innerHTML = `
+          <div class="rounded-[6px] border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)]/50 p-8 text-center">
+            <h3 class="text-base font-semibold text-[var(--text-primary)]">${escapeHtml(noResultsTitle)}</h3>
+            <p class="mt-2 text-sm text-[var(--text-secondary)]">${escapeHtml(noResultsBody)}</p>
+          </div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = items
+        .map(
+          (item) => `
+          <article class="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 transition-colors hover:border-[var(--accent)]">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] mb-1.5">
+              <span class="font-mono text-[var(--accent)]" dir="ltr">${escapeHtml(item.courseCode)}</span>
+              <span>${escapeHtml(item.courseTitle)}</span>
+              <span>·</span>
+              <span class="cv-badge">${escapeHtml(item.typeLabel)}</span>
+              <span class="cv-badge font-mono uppercase" dir="ltr">${escapeHtml(item.lang)}</span>
+              ${item.pdfUrl ? `<span class="cv-badge font-mono" dir="ltr">PDF</span>` : ''}
+            </div>
+            <h3 class="text-base font-semibold text-[var(--text-primary)]">
+              <a href="${escapeHtml(item.url)}" class="no-underline text-inherit hover:text-[var(--accent)]">${escapeHtml(item.title)}</a>
+            </h3>
+            <p class="mt-1 text-sm text-[var(--text-secondary)] leading-relaxed">${escapeHtml(item.description)}</p>
+          </article>`
+        )
+        .join('');
+    }
+
+    async function executeSearch() {
+      await init();
+      syncUrl();
+
+      const q = queryInput.value.trim();
+      const course = courseSel.value;
+      const type = typeSel.value;
+      const langVal = langSel.value;
+
+      clearBtn?.classList.toggle('hidden', !q);
+
+      // If query exists and Pagefind is active, run full-text Pagefind query with filters
+      if (q && pagefind) {
+        resultsEl.innerHTML = `<p class="text-sm text-[var(--text-muted)] py-4">${escapeHtml(loadingText)}</p>`;
+        const filters = {};
+        if (course) filters.course = course;
+        if (type) filters.type = type;
+        if (langVal) filters.lang = langVal;
+
+        const search = await pagefind.search(q, Object.keys(filters).length ? { filters } : {});
+        const loaded = await Promise.all(search.results.slice(0, 30).map((r) => r.data()));
+        countEl.textContent = resultsCountTpl.replace('{count}', String(loaded.length));
+
+        if (!loaded.length) {
+          renderFallbackItems([]);
+          return;
+        }
+
+        resultsEl.innerHTML = loaded
+          .map(
+            (item) => `
+            <article class="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 transition-colors hover:border-[var(--accent)]">
+              <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] mb-1.5">
+                ${item.meta?.courseCode ? `<span class="font-mono text-[var(--accent)]" dir="ltr">${escapeHtml(item.meta.courseCode)}</span>` : ''}
+                ${item.meta?.course ? `<span>${escapeHtml(item.meta.course)}</span>` : ''}
+                ${item.meta?.type ? `<span class="cv-badge">${escapeHtml(item.meta.type)}</span>` : ''}
+              </div>
+              <h3 class="text-base font-semibold text-[var(--text-primary)]">
+                <a href="${escapeHtml(item.url)}" class="no-underline text-inherit hover:text-[var(--accent)]">${escapeHtml(item.meta?.title || item.url)}</a>
+              </h3>
+              <p class="mt-1.5 text-sm text-[var(--text-secondary)] leading-relaxed">${item.excerpt}</p>
+            </article>`
+          )
+          .join('');
+        return;
+      }
+
+      // Fallback / empty-query filterable browse via static JSON index
+      const ql = q.toLowerCase();
+      const filtered = fallbackIndex.filter((item) => {
+        if (course && item.courseSlug !== course) return false;
+        if (type && item.type !== type) return false;
+        if (langVal && item.lang !== langVal) return false;
+        if (!ql) return true;
+        const haystack = `${item.title} ${item.description} ${item.courseTitle} ${item.courseCode} ${item.typeLabel} ${item.tags.join(' ')} ${item.excerpt}`.toLowerCase();
+        return haystack.includes(ql);
+      });
+
+      renderFallbackItems(filtered);
+    }
+
+    // Hydrate from URL query params
+    const initial = new URLSearchParams(window.location.search);
+    if (initial.get('q')) queryInput.value = initial.get('q');
+    if (initial.get('course')) courseSel.value = initial.get('course');
+    if (initial.get('type')) typeSel.value = initial.get('type');
+    if (initial.get('lang')) langSel.value = initial.get('lang');
+
+    let timer = null;
+    queryInput.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(executeSearch, 120);
+    });
+    courseSel.addEventListener('change', executeSearch);
+    typeSel.addEventListener('change', executeSearch);
+    langSel.addEventListener('change', executeSearch);
+    clearBtn?.addEventListener('click', () => {
+      queryInput.value = '';
+      executeSearch();
+      queryInput.focus();
+    });
+
+    executeSearch();
+  })();
+</script>
