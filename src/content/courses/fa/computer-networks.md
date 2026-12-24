@@ -2,7 +2,7 @@
 slug: "computer-networks"
 lang: "fa"
 code: "NET-101"
-title: "مبانی شبکه‌های کامپیوتری"
+title: " مبانی شبکه‌های کامپیوتری استاد احمدی"
 description: "آشنایی اصولی با مدل‌های لایه‌ای OSI و TCP/IP، آدرس‌دهی IPv4، زیرشبکه‌بندی (Subnetting)، پروتکل‌های لایه انتقال و مسیریابی پایه."
 department: "مهندسی شبکه و فناوری اطلاعات"
 instructor: "گروه شبکه"
