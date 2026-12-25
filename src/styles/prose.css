@@ -1,6 +1,8 @@
 /* Academic Editorial Reading Typography */
 .cv-prose {
-  max-width: var(--reading-max);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
   color: var(--text-primary);
   font-size: 1.02rem;
   line-height: 1.75;

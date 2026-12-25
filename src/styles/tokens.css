@@ -1,27 +1,31 @@
+
 :root {
-  /* Core Palette — Dark Technical Editorial */
-  --bg-canvas: #0B0F14;
-  --bg-surface: #111821;
-  --bg-surface-2: #17212B;
-  --bg-code: #0D131A;
+  /* Core Palette — Modern Obsidian */
+  --bg-canvas: #1E1E1E;
+  --bg-surface: #252525;
+  --bg-surface-2: #2B2B2B;
+  --bg-code: #181818;
 
-  --border-subtle: #1D2834;
-  --border-default: #263442;
-  --border-strong: #36495C;
+  --border-subtle: #303030;
+  --border-default: #383838;
+  --border-strong: #505050;
 
-  --text-primary: #E8EDF2;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
+  --text-primary: #DCDCDC;
+  --text-secondary: #A5A5A5;
+  --text-muted: #777777;
 
-  --accent: #38BDF8;
-  --accent-dim: rgba(56, 189, 248, 0.12);
-  --accent-border: rgba(56, 189, 248, 0.35);
+  /* Primary Accent — Muted Periwinkle */
+  --accent: #9B9FE8;
+  --accent-dim: rgba(155, 159, 232, 0.12);
+  --accent-border: rgba(155, 159, 232, 0.32);
 
-  --accent-secondary: #A3E635;
-  --accent-secondary-dim: rgba(163, 230, 53, 0.12);
+  /* Secondary Accent — Muted Teal */
+  --accent-secondary: #7FAF9B;
+  --accent-secondary-dim: rgba(127, 175, 155, 0.12);
 
-  --status-warning: #F59E0B;
-  --status-danger: #F87171;
+  /* Status Colors */
+  --status-warning: #D6A65D;
+  --status-danger: #D97777;
 
   /* Typography */
   --font-sans-en: 'Inter Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
